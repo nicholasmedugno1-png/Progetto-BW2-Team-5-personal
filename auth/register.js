@@ -1,4 +1,3 @@
-/* modello del nuovo utente da inviare al server */
 class NewUser {
   constructor(_email, _password, _userName) {
     this.email = _email;
@@ -19,29 +18,28 @@ userRegister.addEventListener("click", function (e) {
   location.href = "login.html";
 });
 
-/* invia i dati di registrazione, se va a buon fine porta al login, altrimenti mostra l'errore */
-registerForm.addEventListener("submit", async function (e) {
+/* registrazione locale su localStorage */
+registerForm.addEventListener("submit", function (e) {
   e.preventDefault();
-  const newUser = new NewUser(userEmail.value, userPass.value, userName.value);
-  try {
-    const response = await fetch(
-      "https://ttz342bj-3001.eun1.devtunnels.ms/register",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newUser),
-      },
-    );
-    const data = await response.json();
-    if (!response.ok)
-      throw new Error(
-        typeof data === "string" ? data : "Registrazione non riuscita",
-      );
-    regMessage.textContent =
-      "Registrazione completata, reindirizzamento al login...";
-    setTimeout(() => window.location.replace("login.html"), 1500);
-  } catch (err) {
-    regMessage.textContent = err.message;
+
+  const email = userEmail.value.trim();
+  const password = userPass.value;
+  const name = userName.value.trim();
+
+  const users = JSON.parse(localStorage.getItem("users")) || [];
+  const alreadyExists = users.some((u) => u.email === email);
+
+  if (alreadyExists) {
+    regMessage.textContent = "Questa email è già registrata";
     registerForm.reset();
+    return;
   }
+
+  const newUser = new NewUser(email, password, name);
+  users.push(newUser);
+  localStorage.setItem("users", JSON.stringify(users));
+
+  regMessage.textContent =
+    "Registrazione completata, reindirizzamento al login...";
+  setTimeout(() => window.location.replace("login.html"), 1500);
 });

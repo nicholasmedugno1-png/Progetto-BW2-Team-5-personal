@@ -10,34 +10,35 @@ userRegister.addEventListener("click", function (e) {
   location.href = "register.html";
 });
 
-/* invia email e password al server, se sono corrette salva token e utente e porta alla home */
-loginForm.addEventListener("submit", async function (e) {
-  spinnerLog.classList.remove("d-none");
+/* login locale su localStorage (compatibile con deploy statico su Vercel) */
+loginForm.addEventListener("submit", function (e) {
   e.preventDefault();
-  const loggedUser = {
-    email: userEmail.value,
-    password: userPass.value,
-  };
-  try {
-    const response = await fetch(
-      "https://ttz342bj-3001.eun1.devtunnels.ms/login",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(loggedUser),
-      },
-    );
-    const data = await response.json();
-    if (!response.ok) throw new Error("Email o password non corrette");
-    localStorage.setItem("accessToken", data.accessToken);
-    localStorage.setItem("loggedUser", JSON.stringify(data.user));
-    loginError.textContent = "Login corretto, accesso al tuo profilo";
-    setTimeout(() => {
-      location.href = "../index.html";
-    }, 3000);
-  } catch (err) {
+  spinnerLog.classList.remove("d-none");
+
+  const email = userEmail.value.trim();
+  const password = userPass.value;
+
+  const users = JSON.parse(localStorage.getItem("users")) || [];
+  const foundUser = users.find(
+    (u) => u.email === email && u.password === password
+  );
+
+  if (!foundUser) {
     spinnerLog.classList.add("d-none");
-    loginError.textContent = err.message;
+    loginError.textContent = "Email o password non corrette";
     loginForm.reset();
+    return;
   }
+
+  const fakeToken = "demo-token-" + Date.now();
+  localStorage.setItem("accessToken", fakeToken);
+  localStorage.setItem(
+    "loggedUser",
+    JSON.stringify({ email: foundUser.email, userName: foundUser.userName })
+  );
+
+  loginError.textContent = "Login corretto, accesso al tuo profilo";
+  setTimeout(() => {
+    location.href = "../index.html";
+  }, 1500);
 });
